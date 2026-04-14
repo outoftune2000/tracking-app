@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Trackapp</string>
+    <string name="add_app">Add app</string>
+    <string name="app_icon">App Icon</string>
+    <string name="settings">Settings</string>
+    <string name="dark_theme">Dark Theme</string>
+    <string name="dark_theme_summary">Enable dark theme for the app</string>
+    <string name="select_apps">Select Apps to Track</string>
+    <string name="search_hint">Search apps…</string>
+    <string name="empty_state_title">No apps tracked yet</string>
+    <string name="empty_state_message">Tap the + button to select apps you want to track</string>
+    <string name="permission_title">Permission Needed</string>
+    <string name="permission_message">This app needs usage access permission to track app usage. Please enable it in the settings.</string>
+    <string name="go_to_settings">Go to Settings</string>
+    <string name="cancel">Cancel</string>
+    <string name="permission_denied">Permission denied. Usage tracking will not work.</string>
+    <string name="save">Save</string>
+    <string name="tracked_count">%d apps tracked</string>
+    <string name="app_detail">App Detail</string>
+    <string name="usage_this_week">Usage This Week</string>
+    <string name="recent_sessions">Recent Sessions</string>
+    <string name="foreground">Foreground</string>
+    <string name="background">Background</string>
+    <string name="total">Total</string>
+    <string name="not_used_today">Not used today</string>
+    <string name="last_used">Last used: %s</string>
+</resources>

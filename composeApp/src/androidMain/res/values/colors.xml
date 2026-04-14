@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background_light">#FAFAFA</color>
+    <color name="window_background_dark">#121212</color>
+    <color name="card_background_dark">#1E1E1E</color>
+    <color name="text_primary_dark">#E0E0E0</color>
+    <color name="text_secondary_dark">#A0A0A0</color>
+    <color name="chart_bar_color">#6200EE</color>
+    <color name="chart_bar_color_dark">#BB86FC</color>
+</resources>
