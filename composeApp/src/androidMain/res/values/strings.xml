@@ -81,4 +81,10 @@
     <string name="nav_subtitle">Track your screen time</string>
     <string name="back">Back</string>
     <string name="notification_tracking_active">Monitoring app usage limits</string>
+    <string name="focus_score">Focus Score</string>
+    <string name="usage_trend">Usage Trend</string>
+    <string name="category_breakdown">Category Breakdown</string>
+    <string name="usage_heatmap">Usage Heatmap</string>
+    <string name="week_comparison">Week over Week</string>
+    <string name="add_goal">Add Goal</string>
 </resources>

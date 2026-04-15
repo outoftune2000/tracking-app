@@ -1,9 +1,10 @@
 package com.tunes.track_app.ui.screens
 
-import android.text.format.DateFormat
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,12 +27,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,35 +46,74 @@ import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.tunes.track_app.AppInsight
-import com.tunes.track_app.InsightsActivity
-import com.tunes.track_app.R
-import com.tunes.track_app.ui.util.toImageBitmap
+import com.tunes.track_app.GoalType
 import com.tunes.track_app.viewmodel.InsightsViewModel
+import com.tunes.track_app.viewmodel.InsightsUiState
+import com.tunes.track_app.R
+import com.tunes.track_app.SharedPrefsManager
+import com.tunes.track_app.ui.components.CategoryDonutChart
+import com.tunes.track_app.ui.components.CategorySegment
+import com.tunes.track_app.ui.components.ComparisonCard
+import com.tunes.track_app.ui.components.FocusScoreRing
+import com.tunes.track_app.ui.components.GoalsSection
+import com.tunes.track_app.ui.components.SetGoalDialog
+import com.tunes.track_app.ui.components.TimeFrameSelector
+import com.tunes.track_app.ui.components.TrendChart
+import com.tunes.track_app.ui.components.TrendTimeFrame
+import com.tunes.track_app.ui.components.UsageHeatmap
+import com.tunes.track_app.ui.util.toImageBitmap
+import com.tunes.track_app.FocusScoreCalculator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InsightsScreen() {
+fun InsightsScreen(
+    fabEvent: Long = 0L,
+    bottomPadding: PaddingValues = PaddingValues()
+) {
     val context = LocalContext.current
     val viewModel = remember { InsightsViewModel(context.applicationContext as android.app.Application) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showGoalDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
         viewModel.loadInsights()
+    }
+
+    androidx.compose.runtime.LaunchedEffect(fabEvent) {
+        if (fabEvent > 0L) {
+            showGoalDialog = true
+        }
+    }
+
+    if (showGoalDialog) {
+        SetGoalDialog(
+            onDismiss = { showGoalDialog = false },
+            onConfirm = { type, minutes ->
+                viewModel.addGoal(type, minutes)
+                showGoalDialog = false
+            }
+        )
     }
 
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(context.getString(R.string.insights)) })
         }
-    ) { paddingValues ->
+    ) { innerPadding ->
+        val combinedPadding = PaddingValues(
+            start = innerPadding.calculateLeftPadding(LayoutDirection.Ltr),
+            top = innerPadding.calculateTopPadding(),
+            end = innerPadding.calculateRightPadding(LayoutDirection.Ltr),
+            bottom = innerPadding.calculateBottomPadding() + bottomPadding.calculateBottomPadding()
+        )
         when {
             uiState.isLoading -> {
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().padding(combinedPadding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
             !uiState.hasTrackedApps -> {
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().padding(combinedPadding), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             imageVector = Icons.Filled.BarChart,
@@ -86,23 +129,67 @@ fun InsightsScreen() {
                 }
             }
             else -> {
-                InsightsContent(insights = uiState.insights, modifier = Modifier.padding(paddingValues))
+                InsightsContent(
+                    uiState = uiState,
+                    onTimeFrameChanged = { viewModel.setTimeFrame(it) },
+                    modifier = Modifier.padding(combinedPadding)
+                )
             }
         }
     }
 }
 
 @Composable
-fun InsightsContent(insights: List<AppInsight>, modifier: Modifier = Modifier) {
+fun InsightsContent(
+    uiState: InsightsUiState,
+    onTimeFrameChanged: (TrendTimeFrame) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
-    val isDark = com.tunes.track_app.SharedPrefsManager.isDarkTheme(context)
+    val isDark = SharedPrefsManager.isDarkTheme(context)
 
     LazyColumn(modifier = modifier.fillMaxSize().padding(16.dp)) {
         item {
             Text(
-                text = context.getString(R.string.today_s_usage),
+                text = context.getString(R.string.focus_score),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+
+        item {
+            FocusScoreRing(
+                score = uiState.focusScore,
+                modifier = Modifier.fillMaxWidth(),
+                label = FocusScoreCalculator.getScoreLabel(uiState.focusScore)
+            )
+        }
+
+        item { Spacer(modifier = Modifier.size(16.dp)) }
+
+        if (uiState.goalsWithStreaks.isNotEmpty()) {
+            item {
+                GoalsSection(
+                    goalsWithStreaks = uiState.goalsWithStreaks,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.size(16.dp))
+            }
+        }
+
+        item {
+            Text(
+                text = context.getString(R.string.usage_trend),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+
+        item {
+            TimeFrameSelector(
+                selected = uiState.selectedTimeFrame,
+                onSelected = onTimeFrameChanged,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
         }
 
@@ -112,7 +199,93 @@ fun InsightsContent(insights: List<AppInsight>, modifier: Modifier = Modifier) {
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
-                InsightsBarChart(insights = insights, isDark = isDark)
+                TrendChart(
+                    data = uiState.trendData,
+                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = context.getString(R.string.today_s_usage),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                InsightsBarChart(insights = uiState.insights, isDark = isDark)
+            }
+        }
+
+        if (uiState.categoryBreakdown.isNotEmpty()) {
+            item {
+                Text(
+                    text = context.getString(R.string.category_breakdown),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    CategoryDonutChart(
+                        segments = uiState.categoryBreakdown,
+                        modifier = Modifier.padding(16.dp),
+                        centerLabel = formatMinutes(uiState.insights.sumOf { it.foregroundMs / 60000 }),
+                        centerSubLabel = "total"
+                    )
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = context.getString(R.string.usage_heatmap),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                if (uiState.heatmapData.isNotEmpty()) {
+                    UsageHeatmap(
+                        cells = uiState.heatmapData,
+                        modifier = Modifier.padding(16.dp).fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        if (uiState.comparisons.isNotEmpty()) {
+            item {
+                Text(
+                    text = context.getString(R.string.week_comparison),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+
+            item {
+                ComparisonCard(
+                    comparisons = uiState.comparisons,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
             }
         }
 
@@ -124,10 +297,10 @@ fun InsightsContent(insights: List<AppInsight>, modifier: Modifier = Modifier) {
             )
         }
 
-        val mostUsed = insights.maxByOrNull { it.foregroundMs }
-        val leastUsed = insights.minByOrNull { it.foregroundMs }
-        val mostLaunched = insights.maxByOrNull { it.launchCount }
-        val longestSession = insights.maxByOrNull { it.longestSessionMs }
+        val mostUsed = uiState.insights.maxByOrNull { it.foregroundMs }
+        val leastUsed = uiState.insights.minByOrNull { it.foregroundMs }
+        val mostLaunched = uiState.insights.maxByOrNull { it.launchCount }
+        val longestSession = uiState.insights.maxByOrNull { it.longestSessionMs }
 
         item {
             StatCard(
@@ -213,7 +386,7 @@ fun InsightsBarChart(insights: List<AppInsight>, isDark: Boolean) {
 }
 
 @Composable
-fun StatCard(icon: android.graphics.drawable.Drawable?, appName: String, label: String, value: String) {
+fun StatCard(icon: Drawable?, appName: String, label: String, value: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -260,6 +433,17 @@ private fun formatDuration(ms: Long): String {
         hours > 0 -> "${hours}h"
         minutes > 0 -> "${minutes}m"
         else -> "${ms / 1000}s"
+    }
+}
+
+private fun formatMinutes(totalMinutes: Long): String {
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
+        hours > 0 -> "${hours}h"
+        minutes > 0 -> "${minutes}m"
+        else -> "0m"
     }
 }
 

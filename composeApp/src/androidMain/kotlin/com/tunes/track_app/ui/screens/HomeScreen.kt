@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,12 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tunes.track_app.AppUsage
 import com.tunes.track_app.R
 import com.tunes.track_app.SharedPrefsManager
-import com.tunes.track_app.SettingsActivity
 import com.tunes.track_app.ui.util.toImageBitmap
 import com.tunes.track_app.viewmodel.HomeViewModel
 import java.util.Date
@@ -55,7 +55,9 @@ import java.util.Date
 fun HomeScreen(
     onAppClick: (String) -> Unit,
     onAddAppClick: () -> Unit,
-    onRequestPermission: () -> Unit
+    onSettingsClick: () -> Unit,
+    onRequestPermission: () -> Unit,
+    bottomPadding: PaddingValues = PaddingValues()
 ) {
     val context = LocalContext.current
     val viewModel = remember { HomeViewModel(context.applicationContext as android.app.Application) }
@@ -70,24 +72,23 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(context.getString(R.string.app_name)) },
                 actions = {
-IconButton(onClick = {
-                        context.startActivity(Intent(context, SettingsActivity::class.java))
-                    }) {
+                    IconButton(onClick = onSettingsClick) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddAppClick) {
-                Icon(Icons.Filled.Add, contentDescription = context.getString(R.string.add_app))
-            }
         }
     ) { paddingValues ->
+        val combinedPadding = PaddingValues(
+            start = paddingValues.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+            top = paddingValues.calculateTopPadding(),
+            end = paddingValues.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+            bottom = paddingValues.calculateBottomPadding() + bottomPadding.calculateBottomPadding()
+        )
         when {
             uiState.isLoading -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier.fillMaxSize().padding(combinedPadding),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
@@ -95,7 +96,7 @@ IconButton(onClick = {
             }
             !uiState.hasTrackedApps -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier.fillMaxSize().padding(combinedPadding),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -124,7 +125,7 @@ IconButton(onClick = {
             }
             uiState.error != null -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier.fillMaxSize().padding(combinedPadding),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -144,7 +145,7 @@ IconButton(onClick = {
                 AppUsageList(
                     apps = uiState.appUsageList,
                     onAppClick = onAppClick,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(combinedPadding)
                 )
             }
         }
@@ -183,7 +184,7 @@ fun AppUsageItem(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-app.icon?.let { drawable ->
+        app.icon?.let { drawable ->
             Image(
                 bitmap = remember(drawable) {
                     drawable.toImageBitmap()

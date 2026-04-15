@@ -10,7 +10,7 @@ class TrackAppDatabase private constructor(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "track_app_db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
 
         @Volatile
         private var INSTANCE: TrackAppDatabase? = null
@@ -39,6 +39,43 @@ class TrackAppDatabase private constructor(context: Context) :
         const val COLUMN_TASK_COMPLETED = "isCompleted"
         const val COLUMN_TASK_CREATED_AT = "createdAt"
         const val COLUMN_TASK_DUE_DATE = "dueDate"
+
+        const val TABLE_GOALS = "goals"
+        const val COLUMN_GOAL_ID = "id"
+        const val COLUMN_GOAL_TYPE = "type"
+        const val COLUMN_GOAL_TARGET_MINUTES = "targetMinutes"
+        const val COLUMN_GOAL_IS_DAILY = "isDaily"
+        const val COLUMN_GOAL_PACKAGE_NAME = "packageName"
+        const val COLUMN_GOAL_CREATED_AT = "createdAt"
+
+        const val TABLE_STREAKS = "streaks"
+        const val COLUMN_STREAK_ID = "id"
+        const val COLUMN_STREAK_GOAL_ID = "goalId"
+        const val COLUMN_STREAK_CURRENT = "currentStreak"
+        const val COLUMN_STREAK_LONGEST = "longestStreak"
+        const val COLUMN_STREAK_LAST_DATE = "lastDate"
+
+        const val CREATE_TABLE_GOALS = """
+            CREATE TABLE IF NOT EXISTS goals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                type TEXT NOT NULL,
+                targetMinutes INTEGER NOT NULL,
+                isDaily INTEGER NOT NULL DEFAULT 1,
+                packageName TEXT,
+                createdAt INTEGER NOT NULL
+            )
+        """
+
+        const val CREATE_TABLE_STREAKS = """
+            CREATE TABLE IF NOT EXISTS streaks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                goalId INTEGER NOT NULL,
+                currentStreak INTEGER NOT NULL DEFAULT 0,
+                longestStreak INTEGER NOT NULL DEFAULT 0,
+                lastDate TEXT NOT NULL,
+                FOREIGN KEY(goalId) REFERENCES goals(id) ON DELETE CASCADE
+            )
+        """
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -59,6 +96,9 @@ class TrackAppDatabase private constructor(context: Context) :
         db.execSQL(TaskDao.CREATE_INDEX_TASKS_COMPLETED)
         db.execSQL(TaskDao.CREATE_INDEX_TASKS_CATEGORY)
         db.execSQL(TaskDao.CREATE_INDEX_TASKS_PRIORITY)
+
+        db.execSQL(CREATE_TABLE_GOALS)
+        db.execSQL(CREATE_TABLE_STREAKS)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -67,6 +107,10 @@ class TrackAppDatabase private constructor(context: Context) :
             db.execSQL(TaskDao.CREATE_INDEX_TASKS_COMPLETED)
             db.execSQL(TaskDao.CREATE_INDEX_TASKS_CATEGORY)
             db.execSQL(TaskDao.CREATE_INDEX_TASKS_PRIORITY)
+        }
+        if (oldVersion < 4) {
+            db.execSQL(CREATE_TABLE_GOALS)
+            db.execSQL(CREATE_TABLE_STREAKS)
         }
     }
 

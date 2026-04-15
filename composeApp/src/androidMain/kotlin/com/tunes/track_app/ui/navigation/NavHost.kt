@@ -1,5 +1,6 @@
 package com.tunes.track_app.ui.navigation
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -16,7 +17,9 @@ import com.tunes.track_app.ui.screens.TasksScreen
 @Composable
 fun TrackAppNavHost(
     navController: NavHostController,
-    onRequestPermission: () -> Unit
+    onRequestPermission: () -> Unit,
+    fabEvent: Long = 0L,
+    bottomPadding: PaddingValues = PaddingValues()
 ) {
     NavHost(
         navController = navController,
@@ -30,16 +33,26 @@ fun TrackAppNavHost(
                 onAddAppClick = {
                     navController.navigate(Screen.AppSelection.route)
                 },
-                onRequestPermission = onRequestPermission
+                onSettingsClick = {
+                    navController.navigate(Screen.Settings.route)
+                },
+                onRequestPermission = onRequestPermission,
+                bottomPadding = bottomPadding
             )
         }
 
         composable(Screen.Insights.route) {
-            InsightsScreen()
+            InsightsScreen(
+                fabEvent = fabEvent,
+                bottomPadding = bottomPadding
+            )
         }
 
         composable(Screen.Tasks.route) {
-            TasksScreen()
+            TasksScreen(
+                fabEvent = fabEvent,
+                bottomPadding = bottomPadding
+            )
         }
 
         composable(

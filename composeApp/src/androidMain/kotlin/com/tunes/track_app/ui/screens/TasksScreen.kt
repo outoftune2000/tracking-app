@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +57,10 @@ import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TasksScreen() {
+fun TasksScreen(
+    fabEvent: Long = 0L,
+    bottomPadding: PaddingValues = PaddingValues()
+) {
     val context = LocalContext.current
     val viewModel = remember { TasksViewModel(context.applicationContext as android.app.Application) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,17 +71,29 @@ fun TasksScreen() {
         viewModel.loadTasks()
     }
 
+    LaunchedEffect(fabEvent) {
+        if (fabEvent > 0L) {
+            showAddDialog = true
+        }
+    }
+
+    if (showAddDialog) {
+        AddTaskDialog(
+            existingTask = null,
+            onDismiss = { showAddDialog = false },
+            onConfirm = { task ->
+                viewModel.insertTask(task)
+                showAddDialog = false
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(context.getString(R.string.tasks)) })
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = context.getString(R.string.add_task))
-            }
         }
-    ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues)) {
+    ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding).padding(bottom = bottomPadding.calculateBottomPadding())) {
             Text(
                 text = context.getString(R.string.task_count_format, uiState.pendingCount, uiState.totalCount),
                 style = MaterialTheme.typography.bodySmall,
@@ -167,17 +182,6 @@ fun TasksScreen() {
                 }
             }
         }
-    }
-
-    if (showAddDialog) {
-        AddTaskDialog(
-            existingTask = null,
-            onDismiss = { showAddDialog = false },
-            onConfirm = { task ->
-                viewModel.insertTask(task)
-                showAddDialog = false
-            }
-        )
     }
 }
 
