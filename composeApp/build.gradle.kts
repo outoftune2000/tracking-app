@@ -26,9 +26,16 @@ kotlin {
     }
     
     sourceSets {
-        androidMain.dependencies {
+androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.recyclerview)
+            implementation(libs.material)
+            implementation(libs.mpandroidchart)
+            implementation(libs.work.runtime.ktx)
+            implementation(libs.navigation.compose)
+            implementation("androidx.compose.material:material-icons-extended:1.7.8")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -75,8 +82,4 @@ android {
 
 dependencies {
     debugImplementation(libs.compose.uiTooling)
-    implementation(libs.androidx.recyclerview)
-    implementation(libs.material)
-    implementation(libs.mpandroidchart)
 }
-

@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class AppSelectionActivity : AppCompatActivity() {
 
@@ -23,8 +24,8 @@ class AppSelectionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_app_selection)
 
-        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
-        toolbar.setNavigationOnClickListener { finish() }
+        val fabBack = findViewById<FloatingActionButton>(R.id.fab_back)
+        fabBack.setOnClickListener { finish() }
 
         installedAppsRepository = InstalledAppsRepository(this)
 

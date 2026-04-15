@@ -1,5 +1,6 @@
 package com.tunes.track_app
 
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -42,24 +43,31 @@ class UsageStatsRepository(private val context: Context) {
         return getUsageStats(startTime, endTime)
     }
 
-    fun mapToAppUsage(usageStats: UsageStats): AppUsage {
+    fun getLaunchCounts(startTime: Long, endTime: Long): Map<String, Int> {
+        val launchCounts = mutableMapOf<String, Int>()
+        val events = usageStatsManager.queryEvents(startTime, endTime)
+        while (events.hasNextEvent()) {
+            val event = UsageEvents.Event()
+            events.getNextEvent(event)
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            ) {
+                val pkg = event.packageName
+                launchCounts[pkg] = (launchCounts[pkg] ?: 0) + 1
+            }
+        }
+        return launchCounts
+    }
+
+    fun mapToAppUsage(usageStats: UsageStats, launchCount: Int = 0): AppUsage {
         return AppUsage(
             packageName = usageStats.packageName,
             appName = getAppName(usageStats.packageName),
             icon = getAppIcon(usageStats.packageName),
             timeSpentMs = usageStats.totalTimeInForeground,
-            launchCount = getLaunchCount(usageStats),
+            launchCount = launchCount,
             lastUsed = usageStats.lastTimeUsed
         )
-    }
-
-    private fun getLaunchCount(usageStats: UsageStats): Int {
-        return try {
-            val field = UsageStats::class.java.getDeclaredField("launchCount")
-            field.getInt(usageStats)
-        } catch (e: Exception) {
-            0
-        }
     }
 
     private fun getAppName(packageName: String): String {

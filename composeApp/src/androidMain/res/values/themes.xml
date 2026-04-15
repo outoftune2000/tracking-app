@@ -5,6 +5,8 @@
         <item name="colorPrimaryDark">#3700B3</item>
         <item name="colorAccent">#03DAC5</item>
         <item name="android:windowBackground">@color/window_background_light</item>
+        <item name="android:statusBarColor">@color/status_bar_color</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="Theme.TrackApp.Dark" parent="Theme.MaterialComponents.NoActionBar">
@@ -12,5 +14,6 @@
         <item name="colorPrimaryDark">#3700B3</item>
         <item name="colorAccent">#03DAC5</item>
         <item name="android:windowBackground">@color/window_background_dark</item>
+        <item name="android:statusBarColor">@color/status_bar_color_dark</item>
     </style>
 </resources>

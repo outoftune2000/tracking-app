@@ -7,4 +7,11 @@
     <color name="text_secondary_dark">#A0A0A0</color>
     <color name="chart_bar_color">#6200EE</color>
     <color name="chart_bar_color_dark">#BB86FC</color>
+    <color name="chart_neon_teal">#00f2ad</color>
+    <color name="chart_bright_purple">#9d70ff</color>
+    <color name="chart_grid_line">#30363d</color>
+    <color name="chart_background">#0d1117</color>
+    <color name="chart_marker_glow">#FFFFFF</color>
+    <color name="status_bar_color">#3700B3</color>
+    <color name="status_bar_color_dark">#1A1A2E</color>
 </resources>

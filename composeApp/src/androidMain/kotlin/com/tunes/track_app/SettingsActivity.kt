@@ -1,9 +1,9 @@
 package com.tunes.track_app
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.CompoundButton
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 class SettingsActivity : AppCompatActivity() {
@@ -17,8 +17,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
-        toolbar.setNavigationOnClickListener { finish() }
+        val fabBack = findViewById<FloatingActionButton>(R.id.fab_back)
+        fabBack.setOnClickListener { finish() }
 
         darkThemeSwitch = findViewById(R.id.dark_theme_switch)
         darkThemeSwitch.isChecked = isDark
